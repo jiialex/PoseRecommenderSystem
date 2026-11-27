@@ -1,0 +1,1 @@
+import {Controller,Get} from '@nestjs/common';import {PrismaService} from '../prisma/prisma.service';@Controller('api/v1/plans') export class PlansController{constructor(private db:PrismaService){} @Get() list(){return this.db.subscriptionPlan.findMany({orderBy:{price:'asc'}})}}

@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+.pnp/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Build files
+.next/
+dist/
+build/
+out/
+
+# Logs
+*.log
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Certificates and private keys
+*.p12
+*.key
+*.pem
+*.csr

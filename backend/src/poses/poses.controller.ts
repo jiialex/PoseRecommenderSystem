@@ -1,0 +1,2 @@
+import { Controller,Get,Query } from '@nestjs/common';import { PrismaService } from '../prisma/prisma.service';
+@Controller('api/v1/poses') export class PosesController {constructor(private db:PrismaService){} @Get() async list(@Query('category') category?:string){const all=await this.db.pose.findMany({where:{isPublished:true},orderBy:{createdAt:'desc'},take:100});return category?all.filter(p=>[...JSON.parse(p.occasions||'[]'),...JSON.parse(p.styles||'[]')].some((x:string)=>x.toLowerCase()===category.toLowerCase())):all}}
