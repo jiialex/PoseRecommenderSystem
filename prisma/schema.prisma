@@ -1,0 +1,207 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String            @id @default(cuid())
+  email          String            @unique
+  passwordHash   String
+  fullName       String            @default("")
+  role           String            @default("USER")
+  status         String            @default("ACTIVE")
+  createdAt      DateTime          @default(now())
+  profile        UserProfile?
+  recommendations Recommendation[]
+  favorites      Favorite[]
+  subscriptions  UserSubscription[]
+  payments       Payment[]
+  preferences    UserPreference[]
+  uploadedImages UploadedImage[]
+}
+
+model UserProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  displayName String   @default("")
+  avatarUrl   String   @default("")
+  phone       String   @default("")
+  bio         String   @default("")
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Pose {
+  id              String            @id @default(cuid())
+  name            String
+  description     String
+  bodyPositioning String
+  handPlacement   String
+  facialExpression String
+  cameraAngle     String
+  tips            String
+  difficulty      String            @default("EASY")
+  minPeople       Int               @default(1)
+  maxPeople       Int               @default(1)
+  genderCategory  String            @default("ANY")
+  occasions       String            @default("[]")
+  outfitTypes     String            @default("[]")
+  locations       String            @default("[]")
+  moods           String            @default("[]")
+  styles          String            @default("[]")
+  isPremium       Boolean           @default(false)
+  isPublished     Boolean           @default(true)
+  imageUrl        String            @default("")
+  landmarkTemplate String           @default("[]")
+  createdAt       DateTime          @default(now())
+  categoryId      String?
+  category        PoseCategory?     @relation(fields: [categoryId], references: [id])
+  occasionLinks   RelationOccasion[]
+  tags            PoseTag[]
+  favorites       Favorite[]
+}
+
+model PoseCategory {
+  id          String @id @default(cuid())
+  name        String @unique
+  slug        String @unique
+  description String @default("")
+  poses       Pose[]
+}
+
+model Occasion {
+  id          String            @id @default(cuid())
+  name        String            @unique
+  slug        String            @unique
+  poseLinks   RelationOccasion[]
+}
+
+model RelationOccasion {
+  poseId     String
+  occasionId String
+  pose       Pose    @relation(fields: [poseId], references: [id], onDelete: Cascade)
+  occasion   Occasion @relation(fields: [occasionId], references: [id], onDelete: Cascade)
+
+  @@id([poseId, occasionId])
+}
+
+model PoseTag {
+  id    String @id @default(cuid())
+  name  String @unique
+  poses Pose[]
+}
+
+model UserPreference {
+  id          String   @id @default(cuid())
+  userId      String
+  occasion    String   @default("")
+  subjectType String   @default("")
+  outfit      String   @default("")
+  location    String   @default("")
+  mood        String   @default("")
+  style       String   @default("")
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model UploadedImage {
+  id         String   @id @default(cuid())
+  userId     String
+  storageKey String
+  url        String
+  mimeType   String
+  size       Int
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Recommendation {
+  id          String               @id @default(cuid())
+  userId      String
+  preferences String
+  createdAt   DateTime             @default(now())
+  user        User                 @relation(fields: [userId], references: [id])
+  items       RecommendationItem[]
+}
+
+model RecommendationItem {
+  id               String         @id @default(cuid())
+  recommendationId String
+  poseId           String
+  rank             Int
+  score            Float
+  reason           String
+  isAlternative    Boolean        @default(false)
+  recommendation   Recommendation @relation(fields: [recommendationId], references: [id], onDelete: Cascade)
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  poseId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+  pose      Pose     @relation(fields: [poseId], references: [id])
+
+  @@unique([userId, poseId])
+}
+
+model SubscriptionPlan {
+  id           String             @id @default(cuid())
+  code         String             @unique
+  name         String
+  price        Float
+  currency     String             @default("ETB")
+  intervalDays Int                @default(30)
+  features     String             @default("[]")
+  quotas       String             @default("{}")
+  subscriptions UserSubscription[]
+}
+
+model UserSubscription {
+  id        String           @id @default(cuid())
+  userId    String
+  planId    String
+  status    String           @default("ACTIVE")
+  startsAt  DateTime         @default(now())
+  expiresAt DateTime
+  user      User             @relation(fields: [userId], references: [id])
+  plan      SubscriptionPlan @relation(fields: [planId], references: [id])
+}
+
+model Payment {
+  id        String         @id @default(cuid())
+  userId    String
+  planId    String
+  txRef     String         @unique
+  amount    Float
+  currency  String         @default("ETB")
+  status    String         @default("PENDING")
+  provider  String         @default("CHAPA")
+  createdAt DateTime       @default(now())
+  user      User           @relation(fields: [userId], references: [id])
+  events    PaymentEvent[]
+}
+
+model PaymentEvent {
+  id         String   @id @default(cuid())
+  paymentId  String
+  eventType  String
+  rawPayload String   @default("{}")
+  receivedAt DateTime @default(now())
+  payment    Payment  @relation(fields: [paymentId], references: [id])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  adminId   String
+  action    String
+  entity    String
+  entityId  String
+  diff      String   @default("{}")
+  createdAt DateTime @default(now())
+}
