@@ -5,14 +5,14 @@ import { useMemo, useState } from "react";
 const categories = [
   {name:"Portraits",image:"https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=650&q=85"},
   {name:"Couples",image:"https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=650&q=85"},
-  {name:"Graduation",image:"https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=650&q=85"},
+  {name:"Graduation",image:"/images/graduation.svg"},
   {name:"Fashion",image:"https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=650&q=85"},
   {name:"Friends",image:"https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=650&q=85"}
 ];
 const poses = [
  {name:"The Quiet Confidence",type:"Portrait",level:"Easy",image:"https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=85",desc:"Relaxed posture, natural light"},
  {name:"Golden Hour Walk",type:"Couples",level:"Easy",image:"https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=700&q=85",desc:"A candid moment in motion"},
- {name:"The Graduate",type:"Graduation",level:"Medium",image:"https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=700&q=85",desc:"Celebrate the milestone"},
+ {name:"The Graduate",type:"Graduation",level:"Medium",image:"/images/graduation.svg",desc:"Celebrate the milestone"},
  {name:"Editorial Stance",type:"Fashion",level:"Medium",image:"https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=700&q=85",desc:"Strong lines and clean framing"},
  {name:"The In-between",type:"Friends",level:"Easy",image:"https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=700&q=85",desc:"Movement over perfection"},
  {name:"Soft Portrait",type:"Portrait",level:"Easy",image:"https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=700&q=85",desc:"Gentle expression, soft shoulders"},

@@ -3,12 +3,11 @@ generator client {
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
 }
 
-// JSON-like fields are Strings for SQLite. Move to Postgres + Json for production.
+// JSON-like values are stored as strings for compatibility with PostgreSQL.
 model User {
   id              String             @id @default(cuid())
   email           String             @unique

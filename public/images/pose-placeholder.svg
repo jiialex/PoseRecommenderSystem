@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-labelledby="title">
+  <title id="title">Pose inspiration</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eee2d3"/>
+      <stop offset="1" stop-color="#b68a64"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="620" cy="145" r="94" fill="#fff" opacity=".24"/>
+  <path d="M0 478c169-81 273-89 416-25s245 51 384-17v164H0z" fill="#171717" opacity=".18"/>
+  <circle cx="397" cy="220" r="74" fill="#f2d8be"/>
+  <path d="M252 570c10-145 60-226 145-226s135 81 151 226z" fill="#3f3934"/>
+  <path d="M324 179c19-84 145-111 172-10-36-28-87-33-127-9-18 10-31 18-45 19z" fill="#302b28"/>
+  <path d="M363 244c20 17 47 17 68 0" fill="none" stroke="#9e6755" stroke-width="8" stroke-linecap="round"/>
+  <path d="M303 382 235 459m262-77 68 77" stroke="#f2d8be" stroke-width="30" stroke-linecap="round"/>
+</svg>

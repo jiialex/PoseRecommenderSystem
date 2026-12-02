@@ -10,6 +10,7 @@ export class RecommendationsController {
   @Post()
   async create(@Req() req: any, @Body() preferences: any) {
     const people = Number(preferences.people || 1);
+    const occasion = String(preferences.occasion || '').trim().toLowerCase();
     const poses = await this.db.pose.findMany({
       where: {
         isPublished: true,
@@ -17,51 +18,69 @@ export class RecommendationsController {
         maxPeople: { gte: people },
       },
     });
-    const fields = {
-      occasion: 'occasions',
-      outfit: 'outfitTypes',
-      location: 'locations',
-      mood: 'moods',
-      style: 'styles',
-    } as const;
+    const fields = [
+      { input: 'outfit', field: 'outfitTypes', label: 'outfit' },
+      { input: 'location', field: 'locations', label: 'location' },
+      { input: 'mood', field: 'moods', label: 'mood' },
+      { input: 'style', field: 'styles', label: 'style' },
+    ] as const;
+    const occasionMatches = occasion
+      ? poses.filter((pose) =>
+          JSON.parse(pose.occasions || '[]').some(
+            (value: string) => value.trim().toLowerCase() === occasion,
+          ),
+        )
+      : [];
+    const candidates = occasionMatches.length ? occasionMatches : poses;
 
-    const items = poses
+    const items = candidates
       .map((pose) => {
         let score = 0;
+        const matchedPreferences: string[] = [];
 
-        for (const [input, field] of Object.entries(fields) as [
-          keyof typeof fields,
-          (typeof fields)[keyof typeof fields],
-        ][]) {
-          const wanted = String(preferences[input] || '').toLowerCase();
+        if (
+          occasion &&
+          JSON.parse(pose.occasions || '[]').some(
+            (value: string) => value.trim().toLowerCase() === occasion,
+          )
+        ) {
+          score += 10;
+          matchedPreferences.push('occasion');
+        }
+
+        for (const { input, field, label } of fields) {
+          const wanted = String(preferences[input] || '').trim().toLowerCase();
           if (
             wanted &&
             JSON.parse(pose[field] || '[]').some(
-              (value: string) => value.toLowerCase() === wanted,
+              (value: string) => value.trim().toLowerCase() === wanted,
             )
           ) {
-            score += 3;
+            score += 2;
+            matchedPreferences.push(label);
           }
         }
 
         if (people >= pose.minPeople && people <= pose.maxPeople) {
-          score += 2;
+          score += 1;
         }
         if (
           preferences.gender &&
           pose.genderCategory !== 'ANY' &&
-          pose.genderCategory !== preferences.gender
+          pose.genderCategory.toLowerCase() !==
+            String(preferences.gender).toLowerCase()
         ) {
-          score -= 2;
+          score -= 1;
         }
 
         return {
           ...pose,
           score,
-          reason:
-            score >= 6
-              ? 'Strong match for your selected style and occasion.'
-              : 'A complementary pose you may also enjoy.',
+          reason: occasion && occasionMatches.length === 0
+            ? `No exact ${occasion} poses yet; this is a close match for your other preferences.`
+            : matchedPreferences.length
+              ? `Matches your ${matchedPreferences.join(', ')} preferences.`
+              : `Fits your photo for ${people} ${people === 1 ? 'person' : 'people'}.`,
         };
       })
       .sort((a, b) => b.score - a.score)

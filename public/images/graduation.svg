@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-labelledby="title desc">
+  <title id="title">Graduation celebration</title>
+  <desc id="desc">A graduation cap and diploma against a warm campus-inspired background.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#dfc9ac"/>
+      <stop offset="1" stop-color="#8f6c55"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffdf8"/>
+      <stop offset="1" stop-color="#eadcc8"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="650" cy="112" r="95" fill="#f3e5cf" opacity=".38"/>
+  <path d="M0 400c130-55 235-60 374-12s258 39 426-23v235H0z" fill="#675b4b" opacity=".38"/>
+  <path d="M80 430h640v170H80z" fill="#3e3a34" opacity=".28"/>
+  <g fill="#f6ead7" opacity=".8">
+    <path d="m120 134 14 29 32 5-23 23 5 32-28-15-29 15 6-32-24-23 33-5z"/>
+    <path d="m690 262 10 20 22 3-16 16 4 22-20-10-19 10 4-22-16-16 22-3z"/>
+    <circle cx="235" cy="104" r="5"/><circle cx="580" cy="205" r="6"/><circle cx="322" cy="254" r="4"/>
+  </g>
+  <g transform="translate(207 122)">
+    <path d="M64 150 193 82l129 68-129 66z" fill="#292723"/>
+    <path d="M111 175v39c44 33 120 33 164 0v-39l-82 43z" fill="#3a342e"/>
+    <path d="M321 150v81" stroke="#b68a64" stroke-width="8"/>
+    <circle cx="321" cy="242" r="13" fill="#d2a35f"/>
+  </g>
+  <g transform="rotate(-11 400 414)">
+    <rect x="302" y="350" width="202" height="148" rx="8" fill="url(#paper)"/>
+    <path d="M327 380h151M327 400h122M327 420h141" stroke="#c8b79e" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="455" cy="456" r="22" fill="#b68a64"/>
+    <path d="M455 437v38m-19-19h38" stroke="#fff4e2" stroke-width="4"/>
+  </g>
+</svg>

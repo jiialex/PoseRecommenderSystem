@@ -1,3 +1,4 @@
+// Legacy root seed. The authoritative seed is backend/prisma/seed.ts.
 const { PrismaClient } = require("@prisma/client"); const bcrypt = require("bcryptjs");
 const prisma = new PrismaClient(); const J = JSON.stringify;
 async function main() {
