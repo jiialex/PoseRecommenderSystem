@@ -1,6 +1,8 @@
 import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtGuard } from '../auth/jwt.guard';
+import { recommendPoses } from './recommendation.matcher';
+import { rankExactOccasionPoses } from './ai.recommender';
 
 @Controller('api/v1/recommendations')
 export class RecommendationsController {
@@ -9,82 +11,24 @@ export class RecommendationsController {
   @UseGuards(JwtGuard)
   @Post()
   async create(@Req() req: any, @Body() preferences: any) {
-    const people = Number(preferences.people || 1);
-    const occasion = String(preferences.occasion || '').trim().toLowerCase();
     const poses = await this.db.pose.findMany({
-      where: {
-        isPublished: true,
-        minPeople: { lte: people },
-        maxPeople: { gte: people },
-      },
+      where: { isPublished: true },
     });
-    const fields = [
-      { input: 'outfit', field: 'outfitTypes', label: 'outfit' },
-      { input: 'location', field: 'locations', label: 'location' },
-      { input: 'mood', field: 'moods', label: 'mood' },
-      { input: 'style', field: 'styles', label: 'style' },
-    ] as const;
-    const occasionMatches = occasion
-      ? poses.filter((pose) =>
-          JSON.parse(pose.occasions || '[]').some(
-            (value: string) => value.trim().toLowerCase() === occasion,
-          ),
-        )
-      : [];
-    const candidates = occasionMatches.length ? occasionMatches : poses;
+    const deterministicItems = recommendPoses(poses, preferences);
+    const aiOrder = await rankExactOccasionPoses(deterministicItems, preferences);
+    let items = deterministicItems;
 
-    const items = candidates
-      .map((pose) => {
-        let score = 0;
-        const matchedPreferences: string[] = [];
-
-        if (
-          occasion &&
-          JSON.parse(pose.occasions || '[]').some(
-            (value: string) => value.trim().toLowerCase() === occasion,
-          )
-        ) {
-          score += 10;
-          matchedPreferences.push('occasion');
-        }
-
-        for (const { input, field, label } of fields) {
-          const wanted = String(preferences[input] || '').trim().toLowerCase();
-          if (
-            wanted &&
-            JSON.parse(pose[field] || '[]').some(
-              (value: string) => value.trim().toLowerCase() === wanted,
-            )
-          ) {
-            score += 2;
-            matchedPreferences.push(label);
-          }
-        }
-
-        if (people >= pose.minPeople && people <= pose.maxPeople) {
-          score += 1;
-        }
-        if (
-          preferences.gender &&
-          pose.genderCategory !== 'ANY' &&
-          pose.genderCategory.toLowerCase() !==
-            String(preferences.gender).toLowerCase()
-        ) {
-          score -= 1;
-        }
-
-        return {
-          ...pose,
-          score,
-          reason: occasion && occasionMatches.length === 0
-            ? `No exact ${occasion} poses yet; this is a close match for your other preferences.`
-            : matchedPreferences.length
-              ? `Matches your ${matchedPreferences.join(', ')} preferences.`
-              : `Fits your photo for ${people} ${people === 1 ? 'person' : 'people'}.`,
-        };
-      })
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 12);
+    if (aiOrder?.length) {
+      const aiMap = new Map(aiOrder.map((entry) => [entry.id, entry]));
+      const reordered = aiOrder
+        .map((entry) => {
+          const pose = deterministicItems.find((candidate) => candidate.id === entry.id);
+          return pose ? { ...pose, reason: entry.reason } : null;
+        })
+        .filter(Boolean) as typeof deterministicItems;
+      const remaining = deterministicItems.filter((pose) => !aiMap.has(pose.id));
+      items = [...reordered, ...remaining];
+    }
 
     const saved = await this.db.recommendation.create({
       data: {
@@ -101,6 +45,6 @@ export class RecommendationsController {
       },
     });
 
-    return { id: saved.id, items };
+    return { id: saved.id, source: aiOrder?.length ? 'AI' : 'Matched', items };
   }
 }

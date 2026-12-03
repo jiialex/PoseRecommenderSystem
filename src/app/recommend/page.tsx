@@ -1,3 +1,106 @@
-'use client';import Link from 'next/link';import {useState} from 'react';import {useRouter} from 'next/navigation';import {api} from '@/lib/api';
-const fields=[['occasion','Occasion',['Birthday','Wedding','Graduation','Casual','Professional','Traditional celebration']],['subject','Who is in the photo?',['Individual','Couple','Friends','Family','Group']],['outfit','Outfit',['Casual','Formal','Traditional','Fashion']],['location','Location',['Studio','Indoor','Outdoor','Garden','Urban']],['mood','Mood',['Confident','Romantic','Elegant','Natural','Creative','Joyful']],['style','Photography style',['Minimalist','Editorial','Romantic','Natural','Cinematic']]];
-export default function Recommend(){const [values,setValues]=useState<any>({people:1}),[results,setResults]=useState<any[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(false);const router=useRouter();async function submit(e:any){e.preventDefault();if(!localStorage.getItem('posely_token')){router.push('/login');return}setBusy(true);setError('');try{const r=await api('/api/v1/recommendations',{method:'POST',body:JSON.stringify({...values,people:Number(values.people||1)})});setResults(r.items||[])}catch(e:any){setError(e.message)}finally{setBusy(false)}}return <main className="app-page"><header className="app-header"><Link className="brand" href="/">POSELY<span>.</span></Link><nav><Link href="/dashboard">Dashboard</Link><Link href="/">Home</Link></nav></header><section className="recommend-wrap"><div className="eyebrow">A FEW DETAILS, A BETTER MATCH</div><h1>Let's find your pose.</h1><p>Tell us a little about the photo you're planning. We'll match your preferences with practical pose ideas.</p><form className="preference-form" onSubmit={submit}>{fields.map(([key,label,opts]:any)=><div className="preference-field" key={key}><label>{label}</label><div className="choice-list">{opts.map((o:string)=><button type="button" key={o} className={values[key]===o.toLowerCase()?'choice selected':'choice'} onClick={()=>setValues({...values,[key]:o.toLowerCase(),...(key==='subject'?{people:o==='Individual'?1:o==='Couple'?2:o==='Friends'?3:o==='Family'?4:5}:{})})}>{o}</button>)}</div></div>)}<div className="preference-field"><label>Number of people</label><input type="number" min="1" max="20" value={values.people} onChange={e=>setValues({...values,people:e.target.value})}/></div>{error&&<p className="auth-error">{error}</p>}<button className="btn btn-dark" disabled={busy}>{busy?'Finding your matches…':'Find my poses ↗'}</button></form>{results.length>0&&<section className="results"><div className="eyebrow">MATCHED FOR YOUR MOMENT</div><h2>Your pose recommendations</h2><div className="dash-poses">{results.map(p=><article key={p.id}><img src={p.imageUrl||'/images/pose-placeholder.svg'} alt={p.name} onError={event=>{event.currentTarget.onerror=null;event.currentTarget.src=p.name.toLowerCase().includes('graduate')?'/images/graduation.svg':'/images/pose-placeholder.svg'}}/><h3>{p.name}</h3><p>{p.description}</p><small>{p.reason}</small></article>)}</div></section>}</section></main>}
+'use client';
+
+import Link from 'next/link';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import { api } from '@/lib/api';
+
+type PreferenceKey = 'occasion' | 'subject' | 'outfit' | 'location' | 'mood' | 'style';
+type PreferenceValues = Partial<Record<PreferenceKey, string>> & { people: string };
+
+const fields: Array<{ key: PreferenceKey; label: string; options: string[] }> = [
+  { key: 'occasion', label: 'Occasion', options: ['Birthday', 'Wedding', 'Graduation', 'Celebration', 'Anniversary', 'Casual', 'Professional', 'Fashion'] },
+  { key: 'subject', label: 'Who is in the photo?', options: ['Individual', 'Couple', 'Friends', 'Family', 'Group'] },
+  { key: 'outfit', label: 'Outfit', options: ['Casual', 'Formal', 'Traditional', 'Fashion'] },
+  { key: 'location', label: 'Location', options: ['Studio', 'Indoor', 'Outdoor', 'Garden', 'Urban'] },
+  { key: 'mood', label: 'Mood', options: ['Confident', 'Romantic', 'Elegant', 'Natural', 'Creative', 'Joyful'] },
+  { key: 'style', label: 'Photography style', options: ['Minimalist', 'Editorial', 'Romantic', 'Natural', 'Cinematic'] },
+];
+
+export default function Recommend() {
+  const [values, setValues] = useState<PreferenceValues>({ people: '1' });
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const router = useRouter();
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!localStorage.getItem('posely_token')) {
+      router.push('/login');
+      return;
+    }
+
+    const people = Number(values.people);
+    if (!Number.isInteger(people) || people < 1 || people > 20) {
+      setError('Enter a whole number of people between 1 and 20.');
+      return;
+    }
+
+    setBusy(true);
+    setError('');
+    try {
+      const response = await api('/api/v1/recommendations', {
+        method: 'POST',
+        body: JSON.stringify({ ...values, people }),
+      });
+      sessionStorage.setItem('posely_recommendation', JSON.stringify({
+        items: Array.isArray(response.items) ? response.items : [],
+        source: response.source || 'Matched',
+        people,
+        preferences: { ...values, people: String(people) },
+      }));
+      router.push('/recommendations');
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Could not load pose recommendations.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="app-page">
+      <header className="app-header">
+        <Link className="brand" href="/">POSELY<span>.</span></Link>
+        <nav><Link href="/dashboard">Dashboard</Link><Link href="/">Home</Link></nav>
+      </header>
+      <section className="recommend-wrap">
+        <div className="eyebrow">A FEW DETAILS, A BETTER MATCH</div>
+        <h1>Let&apos;s find your pose.</h1>
+        <p>Tell us a little about the photo you&apos;re planning. We&apos;ll match your preferences with practical pose ideas.</p>
+        <form className="preference-form" onSubmit={submit}>
+          {fields.map(({ key, label, options }) => (
+            <div className="preference-field" key={key}>
+              <label>{label}</label>
+              <div className="choice-list">
+                {options.map((option) => (
+                  <button
+                    type="button"
+                    key={option}
+                    className={values[key] === option.toLowerCase() ? 'choice selected' : 'choice'}
+                    aria-pressed={values[key] === option.toLowerCase()}
+                    onClick={() => setValues((current) => ({
+                      ...current,
+                      [key]: option.toLowerCase(),
+                      ...(key === 'subject'
+                        ? { people: String(option === 'Individual' ? 1 : option === 'Couple' ? 2 : option === 'Friends' ? 3 : option === 'Family' ? 4 : 5) }
+                        : {}),
+                    }))}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          <div className="preference-field">
+            <label htmlFor="people-count">Number of people</label>
+            <input id="people-count" type="number" min="1" max="20" step="1" value={values.people} onChange={(event) => setValues({ ...values, people: event.target.value })} />
+          </div>
+          {error && <p className="auth-error" role="alert">{error}</p>}
+          <button className="btn btn-dark" disabled={busy}>{busy ? 'Finding your matches…' : 'Find my poses ↗'}</button>
+        </form>
+      </section>
+    </main>
+  );
+}
