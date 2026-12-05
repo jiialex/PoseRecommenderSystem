@@ -5,10 +5,11 @@
   "scripts": {
     "dev": "nest start --watch",
     "build": "nest build",
-    "start": "node dist/main",
+    "start": "node dist/src/main",
     "prisma:generate": "prisma generate",
     "db:push": "prisma db push",
-    "seed": "ts-node prisma/seed.ts"
+    "seed": "ts-node prisma/seed.ts",
+    "seed:plans": "ts-node prisma/seed.ts --plans-only"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.15",

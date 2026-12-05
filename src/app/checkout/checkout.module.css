@@ -1,0 +1,200 @@
+.page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 48px 28px 80px;
+}
+
+.back {
+  display: inline-block;
+  color: #8b684b;
+  font-size: 12px;
+  margin-bottom: 30px;
+}
+
+.heading {
+  text-align: center;
+  margin: 0 auto 34px;
+}
+
+.heading h1 {
+  font: 600 clamp(36px, 5vw, 52px)/1.1 'Playfair Display', serif;
+  letter-spacing: -.035em;
+  margin: 14px 0 10px;
+}
+
+.heading p,
+.notice {
+  color: #77736e;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.notice {
+  text-align: center;
+  margin: 50px 0;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 1.2fr .8fr;
+  align-items: start;
+  gap: 20px;
+}
+
+.formCard,
+.orderCard,
+.errorPanel {
+  padding: 30px;
+  background: #fff;
+  border: 1px solid #e8e0d6;
+}
+
+.formCard h2,
+.orderCard h2 {
+  font: 500 26px 'Playfair Display', serif;
+  margin: 12px 0 24px;
+}
+
+.nameFields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.field label,
+.paymentMethods legend {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.field input {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  border: 1px solid #ded6cc;
+  background: #fff;
+  color: #171717;
+  font: 14px 'DM Sans', sans-serif;
+}
+
+.field input:focus {
+  outline: 2px solid #b68a64;
+  outline-offset: 1px;
+}
+
+.paymentMethods {
+  margin: 18px 0 0;
+  padding: 18px;
+  border: 1px solid #e8e0d6;
+}
+
+.paymentMethods p {
+  color: #77736e;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.methodOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.methodOptions span {
+  border: 1px solid #ded6cc;
+  padding: 8px 10px;
+  color: #5e564e;
+  font-size: 11px;
+}
+
+.orderCard > p {
+  color: #77736e;
+  font-size: 12px;
+  line-height: 1.7;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #eee7df;
+}
+
+.priceLine {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 15px 0;
+  color: #625e59;
+  font-size: 12px;
+}
+
+.priceLine strong {
+  color: #171717;
+  font-size: 13px;
+}
+
+.totalLine {
+  padding-top: 16px;
+  margin-top: 18px;
+  border-top: 1px solid #ded6cc;
+  color: #171717;
+  font-weight: 700;
+}
+
+.totalLine strong {
+  font: 500 23px 'Playfair Display', serif;
+}
+
+.orderCard > .btn {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+}
+
+.secureNote {
+  display: block;
+  color: #77736e;
+  font-size: 10px;
+  line-height: 1.6;
+  text-align: center;
+  margin-top: 14px;
+}
+
+.errorPanel {
+  max-width: 580px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.errorPanel .btn {
+  margin-top: 12px;
+}
+
+@media (max-width: 760px) {
+  .page {
+    padding: 34px 5% 60px;
+  }
+
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .nameFields {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .formCard,
+  .orderCard,
+  .errorPanel {
+    padding: 22px;
+  }
+}

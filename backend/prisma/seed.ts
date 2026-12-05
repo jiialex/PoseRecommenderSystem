@@ -37,52 +37,64 @@ const samples = [
   { name: 'The Dynamic Step', occasion: 'fashion', people: [1, 4], outfit: ['fashion','casual','formal'], location: ['urban','outdoor','studio'], mood: ['creative','joyful','confident'], style: ['cinematic','editorial','natural'], description: 'A high-energy fashion pose with deliberate movement.', body: 'Take a deliberate step and twist the shoulders opposite the hips.', hands: 'Let the trailing arm swing naturally.', face: 'Look in the direction of movement with an energetic expression.', camera: 'Slightly wide at waist height to preserve the step.', tips: 'Photograph after the first step so movement feels natural.', image: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=700&q=85' },
 ];
 
+const plansOnly = process.argv.includes('--plans-only');
+
 async function main() {
-  for (const pose of samples) {
-    const existing = await db.pose.findFirst({ where: { name: pose.name } });
-    const data = {
-      name: pose.name,
-      description: pose.description,
-      bodyPositioning: pose.body,
-      handPlacement: pose.hands,
-      facialExpression: pose.face,
-      cameraAngle: pose.camera,
-      tips: pose.tips,
-      difficulty: 'EASY',
-      minPeople: pose.people[0],
-      maxPeople: pose.people[1],
-      genderCategory: 'ANY',
-      occasions: JSON.stringify([pose.occasion]),
-      outfitTypes: JSON.stringify(pose.outfit),
-      locations: JSON.stringify(pose.location),
-      moods: JSON.stringify(pose.mood),
-      styles: JSON.stringify(pose.style),
-      isPublished: true,
-      imageUrl: pose.image,
-    };
-    if (existing) {
-      await db.pose.update({ where: { id: existing.id }, data });
-    } else {
-      await db.pose.create({ data });
+  if (!plansOnly) {
+    for (const pose of samples) {
+      const existing = await db.pose.findFirst({ where: { name: pose.name } });
+      const data = {
+        name: pose.name,
+        description: pose.description,
+        bodyPositioning: pose.body,
+        handPlacement: pose.hands,
+        facialExpression: pose.face,
+        cameraAngle: pose.camera,
+        tips: pose.tips,
+        difficulty: 'EASY',
+        minPeople: pose.people[0],
+        maxPeople: pose.people[1],
+        genderCategory: 'ANY',
+        occasions: JSON.stringify([pose.occasion]),
+        outfitTypes: JSON.stringify(pose.outfit),
+        locations: JSON.stringify(pose.location),
+        moods: JSON.stringify(pose.mood),
+        styles: JSON.stringify(pose.style),
+        isPublished: true,
+        imageUrl: pose.image,
+      };
+      if (existing) {
+        await db.pose.update({ where: { id: existing.id }, data });
+      } else {
+        await db.pose.create({ data });
+      }
     }
   }
 
   for (const plan of [
-    { code: 'FREE', name: 'Free', price: 0, features: ['Explore basic poses', 'Limited recommendations'], quotas: { recommendations: 3 } },
-    { code: 'PREMIUM', name: 'Premium', price: 199, features: ['Personalized recommendations', 'Unlimited favorites', 'Detailed instructions'], quotas: { recommendations: 100 } },
-    { code: 'PRO', name: 'Professional', price: 499, features: ['Everything in Premium', 'Professional collections', 'Group inspiration'], quotas: { recommendations: 500 } },
+    { code: 'FREE', name: 'Free', price: 0, intervalDays: 30, features: ['Explore basic poses', '3 recommendations every 24 hours'], quotas: { dailyRecommendations: 3 } },
+    { code: 'PRO', name: 'Pro Monthly', price: 499, intervalDays: 30, features: ['Personalized recommendations', '500 recommendations every 24 hours', 'Outfit-aware matching', 'Unlimited favorites'], quotas: { dailyRecommendations: 500 } },
+    { code: 'PRO_YEARLY', name: 'Pro Yearly', price: 700, intervalDays: 365, features: ['Personalized recommendations', '500 recommendations every 24 hours', 'Outfit-aware matching', 'Unlimited favorites'], quotas: { dailyRecommendations: 500 } },
   ]) {
     await db.subscriptionPlan.upsert({
       where: { code: plan.code },
       create: { ...plan, features: JSON.stringify(plan.features), quotas: JSON.stringify(plan.quotas) },
-      update: {},
+      update: {
+        name: plan.name,
+        price: plan.price,
+        intervalDays: plan.intervalDays,
+        features: JSON.stringify(plan.features),
+        quotas: JSON.stringify(plan.quotas),
+      },
     });
   }
 
-  await db.pose.updateMany({
-    where: { name: { notIn: samples.map((pose) => pose.name) } },
-    data: { isPublished: false },
-  });
+  if (!plansOnly) {
+    await db.pose.updateMany({
+      where: { name: { notIn: samples.map((pose) => pose.name) } },
+      data: { isPublished: false },
+    });
+  }
 }
 
 main().finally(() => db.$disconnect());
