@@ -1,7 +1,3 @@
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
 export type AiRecommendationCandidate = {
   id: string;
   name: string;
@@ -24,59 +20,10 @@ export type AiRecommendationOrder = {
   reason: string;
 };
 
-export type GeneratedPose = {
-  id: string; // always prefixed with "ai-"
-  name: string;
-  description: string;
-  bodyPositioning: string;
-  handPlacement: string;
-  facialExpression: string;
-  cameraAngle: string;
-  tips: string;
-  difficulty: 'easy' | 'medium' | 'hard';
-  outfitNotes: string; // why this pose works for the given outfit
-};
-
-export type RecommendedPose =
-  | { source: 'library'; id: string; reason: string }
-  | { source: 'generated'; pose: GeneratedPose; reason: string };
-
-// ---------------------------------------------------------------------------
-// Config
-// ---------------------------------------------------------------------------
-
-const API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
-const DEFAULT_MODEL = 'gemini-flash-lite-latest';
-const REQUEST_TIMEOUT_MS = 20_000;
-const DEFAULT_REASON = 'A strong match for the selected occasion and outfit.';
-const DIFFICULTIES = ['easy', 'medium', 'hard'] as const;
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function truncate(value: unknown, max: number): string {
-  return typeof value === 'string' ? value.trim().slice(0, max) : '';
-}
-
-function stripCodeFence(text: string): string {
-  return text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
-}
-
-type GeminiJsonRequest = {
-  prompt: string;
-  schema: Record<string, unknown>;
-  temperature: number;
-  maxOutputTokens: number;
-};
-
-/** Calls Gemini and returns the parsed JSON, or null on any failure. */
-async function requestGeminiJson({
-  prompt,
-  schema,
-  temperature,
-  maxOutputTokens,
-}: GeminiJsonRequest): Promise<unknown | null> {
+export async function rankExactOccasionPoses(
+  candidates: AiRecommendationCandidate[],
+  preferences: Record<string, unknown>,
+): Promise<AiRecommendationOrder[] | null> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) return null;
 

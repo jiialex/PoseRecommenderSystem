@@ -5,7 +5,15 @@ import { useEffect, useState } from "react";
 
 type PoseRecommendation = {
   imageUrl: string;
-  photoUrl: string;
+  description: string;
+  bodyPositioning: string;
+  handPlacement: string;
+  facialExpression: string;
+  cameraAngle: string;
+  tips: string;
+  difficulty: string;
+  reason: string;
+  styles?: string;
 };
 
 type SavedRecommendation = {
@@ -37,9 +45,18 @@ function PosePhoto({ pose }: { pose: PoseRecommendation }) {
 
   return (
     <div className="pose-card__visual">
-      <a href={pose.photoUrl} target="_blank" rel="noreferrer" aria-label="View photo on Pixabay">
-        <img src={pose.imageUrl} alt="" loading="lazy" onError={() => setFailed(true)} />
-      </a>
+      {failed ? (
+        <div className="pose-card__missing" role="img" aria-label={`Photo unavailable for ${pose.name}`}>
+          <strong>Pose guide</strong>
+          <span>{pose.name}</span>
+        </div>
+      ) : (
+        <img src={pose.imageUrl} alt={`Pose example: ${pose.name}`} loading="lazy" onError={() => setFailed(true)} />
+      )}
+      <div className="pose-card__meta">
+        <span>{people} {people === 1 ? "person" : "people"}</span>
+        <span>{pose.difficulty.toLowerCase()} pose</span>
+      </div>
     </div>
   );
 }

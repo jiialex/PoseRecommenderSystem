@@ -12,7 +12,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { JwtGuard } from '../auth/jwt.guard';
 import { recommendPoses } from './recommendation.matcher';
 import { rankExactOccasionPoses } from './ai.recommender';
-import { searchPixabayInspiration } from './pixabay.service';
 
 @Controller('api/v1/recommendations')
 export class RecommendationsController {
@@ -73,48 +72,33 @@ export class RecommendationsController {
       const aiOrder = await rankExactOccasionPoses(deterministicItems, preferences);
       let items = deterministicItems;
 
-      if (aiOrder?.length) {
-        const aiMap = new Map(aiOrder.map((entry) => [entry.id, entry]));
-        const reordered = aiOrder
-          .map((entry) => {
-            const pose = deterministicItems.find((candidate) => candidate.id === entry.id);
-            return pose ? { ...pose, reason: entry.reason } : null;
-          })
-          .filter(Boolean) as typeof deterministicItems;
-        const remaining = deterministicItems.filter((pose) => !aiMap.has(pose.id));
-        items = [...reordered, ...remaining];
-      }
-
-      const recommendedItems = await searchPixabayInspiration(items, preferences);
-      if (items.length) {
-        await this.db.recommendation.update({
-          where: { id: reservation.recommendation.id },
-          data: {
-            items: {
-              create: items.map((pose, index) => ({
-                poseId: pose.id,
-                rank: index + 1,
-                score: pose.score,
-                reason: pose.reason,
-              })),
-            },
-          },
-        });
-      }
-
-      return {
-        images: recommendedItems,
-        usage: {
-          planCode: reservation.planCode,
-          planName: reservation.planName,
-          used: reservation.used,
-          limit: reservation.limit,
-          remaining: reservation.limit - reservation.used,
-        },
-      };
-    } catch (error) {
-      await this.db.recommendation.delete({ where: { id: reservation.recommendation.id } });
-      throw error;
+    if (aiOrder?.length) {
+      const aiMap = new Map(aiOrder.map((entry) => [entry.id, entry]));
+      const reordered = aiOrder
+        .map((entry) => {
+          const pose = deterministicItems.find((candidate) => candidate.id === entry.id);
+          return pose ? { ...pose, reason: entry.reason } : null;
+        })
+        .filter(Boolean) as typeof deterministicItems;
+      const remaining = deterministicItems.filter((pose) => !aiMap.has(pose.id));
+      items = [...reordered, ...remaining];
     }
+
+    const saved = await this.db.recommendation.create({
+      data: {
+        userId: req.user.sub,
+        preferences: JSON.stringify(preferences),
+        items: {
+          create: items.map((pose, index) => ({
+            poseId: pose.id,
+            rank: index + 1,
+            score: pose.score,
+            reason: pose.reason,
+          })),
+        },
+      },
+    });
+
+    return { id: saved.id, source: aiOrder?.length ? 'AI' : 'Matched', items };
   }
 }
