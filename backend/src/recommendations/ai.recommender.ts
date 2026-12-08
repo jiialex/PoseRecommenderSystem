@@ -1,27 +1,10 @@
-export type AiRecommendationCandidate = {
-  id: string;
-  name: string;
-  description: string;
-  bodyPositioning: string;
-  handPlacement: string;
-  facialExpression: string;
-  cameraAngle: string;
-  tips: string;
-  difficulty: string;
-  occasions: unknown;
-  outfitTypes: unknown;
-  locations: unknown;
-  moods: unknown;
-  styles: unknown;
-};
-
 export type AiRecommendationOrder = {
   id: string;
   reason: string;
 };
 
-export async function rankExactOccasionPoses(
-  candidates: AiRecommendationCandidate[],
+export async function rankExactOccasionPoses<T extends { id: string }>(
+  candidates: T[],
   preferences: Record<string, unknown>,
 ): Promise<AiRecommendationOrder[] | null> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
