@@ -1,9 +1,17 @@
-import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpException,
+  HttpStatus,
+  InternalServerErrorException,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtGuard } from '../auth/jwt.guard';
 import { recommendPoses } from './recommendation.matcher';
 import { rankExactOccasionPoses } from './ai.recommender';
-import { searchUnsplashInspiration } from './unsplash.service';
 
 @Controller('api/v1/recommendations')
 export class RecommendationsController {
@@ -12,12 +20,57 @@ export class RecommendationsController {
   @UseGuards(JwtGuard)
   @Post()
   async create(@Req() req: any, @Body() preferences: any) {
-    const poses = await this.db.pose.findMany({
-      where: { isPublished: true },
+    const userId = req.user.sub;
+    const now = new Date();
+    const windowStart = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const reservation = await this.db.$transaction(async (transaction) => {
+      const activeSubscription = await transaction.userSubscription.findFirst({
+        where: { userId, status: 'ACTIVE', startsAt: { lte: now }, expiresAt: { gt: now } },
+        include: { plan: true },
+        orderBy: { expiresAt: 'desc' },
+      });
+      const plan = activeSubscription?.plan
+        ?? await transaction.subscriptionPlan.findUnique({ where: { code: 'FREE' } });
+      if (!plan) {
+        throw new InternalServerErrorException('The Free recommendation plan is not configured.');
+      }
+
+      let parsedQuotas: unknown;
+      try {
+        parsedQuotas = JSON.parse(plan.quotas);
+      } catch {
+        throw new InternalServerErrorException('Recommendation limits are not configured correctly.');
+      }
+      if (!parsedQuotas || typeof parsedQuotas !== 'object' || Array.isArray(parsedQuotas)) {
+        throw new InternalServerErrorException('Recommendation limits are not configured correctly.');
+      }
+      const quotas = parsedQuotas as { dailyRecommendations?: number; recommendations?: number };
+      const limit = Number(quotas.dailyRecommendations ?? quotas.recommendations);
+      if (!Number.isInteger(limit) || limit < 1) {
+        throw new InternalServerErrorException('Recommendation limits are not configured correctly.');
+      }
+
+      const used = await transaction.recommendation.count({
+        where: { userId, createdAt: { gte: windowStart } },
+      });
+      if (used >= limit) {
+        throw new HttpException(
+          `You've reached the ${plan.name} limit of ${limit} recommendations in 24 hours. Upgrade to Premium for more.`,
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
+
+      const recommendation = await transaction.recommendation.create({
+        data: { userId, preferences: JSON.stringify(preferences) },
+      });
+      return { recommendation, planCode: plan.code, planName: plan.name, limit, used: used + 1 };
     });
-    const deterministicItems = recommendPoses(poses, preferences);
-    const aiOrder = await rankExactOccasionPoses(deterministicItems, preferences);
-    let items = deterministicItems;
+
+    try {
+      const poses = await this.db.pose.findMany({ where: { isPublished: true } });
+      const deterministicItems = recommendPoses(poses, preferences);
+      const aiOrder = await rankExactOccasionPoses(deterministicItems, preferences);
+      let items = deterministicItems;
 
     if (aiOrder?.length) {
       const aiMap = new Map(aiOrder.map((entry) => [entry.id, entry]));
@@ -30,14 +83,6 @@ export class RecommendationsController {
       const remaining = deterministicItems.filter((pose) => !aiMap.has(pose.id));
       items = [...reordered, ...remaining];
     }
-
-    const inspiration = await searchUnsplashInspiration(preferences, items.length);
-    const recommendedItems = items.map((pose, index) => {
-      const photo = inspiration[index];
-      return photo
-        ? { ...pose, imageUrl: photo.imageUrl, photoCredit: photo.photoCredit }
-        : pose;
-    });
 
     const saved = await this.db.recommendation.create({
       data: {
@@ -54,6 +99,6 @@ export class RecommendationsController {
       },
     });
 
-    return { id: saved.id, source: aiOrder?.length ? 'AI' : 'Matched', items: recommendedItems };
+    return { id: saved.id, source: aiOrder?.length ? 'AI' : 'Matched', items };
   }
 }

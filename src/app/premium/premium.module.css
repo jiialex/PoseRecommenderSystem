@@ -1,0 +1,291 @@
+.content {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 48px 28px 80px;
+}
+
+.back {
+  display: inline-block;
+  color: #8b684b;
+  font-size: 12px;
+  margin-bottom: 32px;
+}
+
+.heading {
+  text-align: center;
+  margin: 0 auto 38px;
+}
+
+.heading h1 {
+  font: 600 clamp(38px, 5vw, 58px)/1.1 'Playfair Display', serif;
+  letter-spacing: -.035em;
+  margin: 14px 0 10px;
+}
+
+.heading p {
+  color: #77736e;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.plansGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  align-items: stretch;
+}
+
+.planCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 28px;
+  border: 1px solid #e8e0d6;
+  background: #fff;
+}
+
+.paidPlan {
+  border-color: #b68a64;
+}
+
+.planCard h2 {
+  font: 500 30px 'Playfair Display', serif;
+  margin: 14px 0 7px;
+}
+
+.price {
+  font: 500 28px 'Playfair Display', serif;
+  margin: 8px 0;
+}
+
+.price small {
+  color: #8b857e;
+  font: 400 12px 'DM Sans', sans-serif;
+}
+
+.limit {
+  color: #8b684b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.planCard ul {
+  flex: 1;
+  padding: 15px 0 20px;
+  margin: 12px 0 0;
+  border-top: 1px solid #eee7df;
+  list-style: none;
+}
+
+.planCard li {
+  padding: 7px 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.planCard li::before {
+  content: '✓';
+  color: #b68a64;
+  margin-right: 9px;
+}
+
+.planCard > .btn {
+  width: 100%;
+  margin-top: auto;
+}
+
+.currentBadge,
+.popularBadge {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  color: #fff;
+  background: #171717;
+  padding: 6px 9px;
+  font-size: 9px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.currentBadge {
+  background: #54755b;
+}
+
+.taxNote,
+.notice {
+  color: #77736e;
+  font-size: 12px;
+  line-height: 1.7;
+  text-align: center;
+  margin-top: 24px;
+}
+
+.currentPlan {
+  color: #4e6d54;
+  font-size: 13px;
+  text-align: center;
+  margin: -10px 0 24px;
+}
+
+.checkout {
+  display: grid;
+  grid-template-columns: 1.1fr .9fr;
+  gap: 22px;
+  align-items: start;
+}
+
+.options {
+  display: grid;
+  gap: 14px;
+}
+
+.option {
+  display: grid;
+  gap: 11px;
+  width: 100%;
+  padding: 24px;
+  border: 1px solid #e8e0d6;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.option.selected {
+  border: 2px solid #b68a64;
+  padding: 23px;
+  box-shadow: 0 12px 30px #33271910;
+}
+
+.option strong {
+  font: 500 27px 'Playfair Display', serif;
+}
+
+.optionPrice {
+  font: 500 22px 'Playfair Display', serif;
+}
+
+.optionPrice small,
+.total small {
+  color: #8b857e;
+  font: 400 12px 'DM Sans', sans-serif;
+}
+
+.optionDescription {
+  color: #77736e;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.summary {
+  padding: 30px;
+  background: #fff;
+  border: 1px solid #e8e0d6;
+}
+
+.summary h2 {
+  font: 500 30px 'Playfair Display', serif;
+  margin: 12px 0 7px;
+}
+
+.summary > p {
+  color: #77736e;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.summary ul {
+  padding: 16px 0;
+  margin: 18px 0;
+  border-top: 1px solid #eee7df;
+  border-bottom: 1px solid #eee7df;
+  list-style: none;
+}
+
+.summary li {
+  padding: 7px 0;
+  font-size: 12px;
+}
+
+.summary li::before {
+  content: '✓';
+  color: #b68a64;
+  margin-right: 10px;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 20px;
+  font-size: 12px;
+}
+
+.total strong {
+  font: 500 22px 'Playfair Display', serif;
+}
+
+.summary > .btn {
+  width: 100%;
+}
+
+.secureNote {
+  display: block;
+  color: #888;
+  font-size: 10px;
+  line-height: 1.6;
+  text-align: center;
+  margin-top: 13px;
+}
+
+.returnPanel {
+  max-width: 620px;
+  margin: 55px auto;
+  padding: 44px;
+  background: #fff;
+  border: 1px solid #e8e0d6;
+  text-align: center;
+}
+
+.returnPanel h1 {
+  font: 600 clamp(34px, 5vw, 48px)/1.12 'Playfair Display', serif;
+  margin: 16px 0 12px;
+}
+
+.returnPanel p {
+  color: #77736e;
+  font-size: 13px;
+  line-height: 1.8;
+  margin-bottom: 24px;
+}
+
+.returnPanel button,
+.returnPanel .btn {
+  margin: 6px;
+}
+
+.returnLink {
+  display: block;
+  color: #8b684b;
+  font-size: 12px;
+  margin-top: 16px;
+}
+
+@media (max-width: 720px) {
+  .content {
+    padding: 34px 5% 60px;
+  }
+
+  .plansGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .checkout {
+    grid-template-columns: 1fr;
+  }
+
+  .returnPanel {
+    padding: 32px 22px;
+    margin: 26px auto;
+  }
+}

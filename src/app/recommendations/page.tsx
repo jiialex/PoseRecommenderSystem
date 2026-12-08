@@ -4,8 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 type PoseRecommendation = {
-  id: string;
-  name: string;
   imageUrl: string;
   description: string;
   bodyPositioning: string;
@@ -16,22 +14,35 @@ type PoseRecommendation = {
   difficulty: string;
   reason: string;
   styles?: string;
-  photoCredit?: {
-    name: string;
-    profileUrl: string;
-    photoUrl: string;
-  };
 };
 
 type SavedRecommendation = {
   items: PoseRecommendation[];
-  source?: "AI" | "Matched";
-  people: number;
-  preferences: Record<string, string>;
+  usage?: {
+    planCode: string;
+    planName: string;
+    used: number;
+    limit: number;
+    remaining: number;
+  };
 };
 
-function PosePhoto({ pose, people }: { pose: PoseRecommendation; people: number }) {
-  const [failed, setFailed] = useState(!pose.imageUrl);
+function isPixabayUrl(value: string) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:"
+      && (url.hostname === "pixabay.com" || url.hostname.endsWith(".pixabay.com"));
+  } catch {
+    return false;
+  }
+}
+
+function PosePhoto({ pose }: { pose: PoseRecommendation }) {
+  const [failed, setFailed] = useState(
+    !isPixabayUrl(pose.imageUrl) || !isPixabayUrl(pose.photoUrl),
+  );
+  if (failed) return null;
+
   return (
     <div className="pose-card__visual">
       {failed ? (
@@ -46,12 +57,6 @@ function PosePhoto({ pose, people }: { pose: PoseRecommendation; people: number 
         <span>{people} {people === 1 ? "person" : "people"}</span>
         <span>{pose.difficulty.toLowerCase()} pose</span>
       </div>
-      {pose.photoCredit && (
-        <div className="pose-card__credit">
-          Photo by <a href={pose.photoCredit.profileUrl} target="_blank" rel="noreferrer">{pose.photoCredit.name}</a>
-          {" "}on <a href={pose.photoCredit.photoUrl} target="_blank" rel="noreferrer">Unsplash</a>
-        </div>
-      )}
     </div>
   );
 }
@@ -68,61 +73,41 @@ export default function RecommendationsPage() {
     }
   }, []);
 
-  const preferenceLabels = saved
-    ? [saved.preferences.occasion, saved.preferences.location, saved.preferences.mood, saved.preferences.style]
-        .filter(Boolean)
-        .map((value) => value.charAt(0).toUpperCase() + value.slice(1))
-    : [];
+  const pixabayItems = saved?.items.filter(
+    (pose) => isPixabayUrl(pose.imageUrl) && isPixabayUrl(pose.photoUrl),
+  ) ?? [];
 
   return (
     <main className="app-page">
       <header className="app-header">
         <Link className="brand" href="/">POSELY<span>.</span></Link>
-        <nav><Link href="/recommend">Refine search</Link><Link href="/dashboard">Dashboard</Link></nav>
+        <nav><Link href="/recommend" aria-label="Back to pose preferences">← Back</Link><Link href="/dashboard">Dashboard</Link></nav>
       </header>
       <section className="recommend-wrap recommendations-page">
-        <div className="eyebrow">MATCHED FOR YOUR MOMENT</div>
-        <h1>Your pose styles.</h1>
-        {preferenceLabels.length > 0 && (
-          <div className="result-preferences" aria-label="Selected preferences">
-            {preferenceLabels.map((label) => <span key={label}>{label}</span>)}
-          </div>
+        {saved?.usage && (
+          <p className="dashboard-sub">
+            {saved.usage.planCode === 'FREE'
+              ? `Free plan: ${saved.usage.used} of ${saved.usage.limit} recommendations used in the last 24 hours. ${saved.usage.remaining} remaining.`
+              : `${saved.usage.planName}: ${saved.usage.used} of ${saved.usage.limit} recommendations used in the last 24 hours.`}
+            {saved.usage.planCode === 'FREE' && (
+              <> <Link href="/premium">Upgrade to Pro for more ↗</Link></>
+            )}
+          </p>
         )}
-
-        {saved?.items.length ? (
-          <div className="results">
-            <div className="result-count">
-              {saved.preferences.occasion
-                ? `${saved.items.length} exact ${saved.preferences.occasion} ${saved.items.length === 1 ? "pose" : "poses"}`
-                : `${saved.items.length} curated ${saved.items.length === 1 ? "pose" : "poses"}`
-              } for {saved.people} {saved.people === 1 ? "person" : "people"}
-              {saved.source === "AI" ? " · AI ranked" : " · Exact matching"}
-            </div>
-            <div className="recommendation-grid">
-              {saved.items.map((pose, index) => (
-                <article className="recommendation-card" key={pose.id}>
-                  <PosePhoto pose={pose} people={saved.people} />
-                  <div className="recommendation-card__body">
-                    <div className="recommendation-number">STYLE {String(index + 1).padStart(2, "0")}</div>
-                    <h2>{pose.name}</h2>
-                    <p className="pose-card__description">{pose.description}</p>
-                    <p className="pose-card__reason">{pose.reason}</p>
-                    <div className="pose-guide">
-                      <div><strong>Body position</strong><p>{pose.bodyPositioning}</p></div>
-                      <div><strong>Hands</strong><p>{pose.handPlacement}</p></div>
-                      <div><strong>Expression</strong><p>{pose.facialExpression}</p></div>
-                      <div><strong>Camera</strong><p>{pose.cameraAngle}</p></div>
-                      <div><strong>Photographer&apos;s tip</strong><p>{pose.tips}</p></div>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
+        {pixabayItems.length ? (
+          <div
+            className="recommendation-grid"
+            style={{ gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}
+          >
+            {pixabayItems.map((pose) => (
+              <article className="recommendation-card" key={pose.imageUrl}>
+                <PosePhoto pose={pose} />
+              </article>
+            ))}
           </div>
         ) : (
           <div className="results-empty">
-            <h2>No recommendations to show</h2>
-            <p>Choose your occasion, outfit, location and style first, then generate a fresh set of poses.</p>
+            <h2>No Pixabay images found</h2>
             <Link className="btn btn-dark" href="/recommend">Find my poses ↗</Link>
           </div>
         )}

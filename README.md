@@ -35,6 +35,12 @@ Open `http://localhost:3000`.
 
 Copy `.env.example` to `.env.local` and `backend/.env.example` to `backend/.env` if those files are missing. Never commit `.env` files.
 
+To show pose-specific Pixabay images in recommendations, set `PIXABAY_API_KEY` in `backend/.env`. The key is used only by the backend and is never sent to the browser. The recommendation gallery displays Pixabay images only, without pose descriptions or local image fallbacks. Search queries include pose names and positioning details plus selected occasion, outfit, location, subject, gender, and interests; results are filtered by Pixabay tags, and unrelated fallback images are omitted. Bridal showers, baby showers, baby shoots, and children are supported.
+
+Paid plan purchases are available from `/premium`, with checkout at `/checkout`. Plan prices and access periods are stored in the database: Pro is 499 ETB for 30 days or 700 ETB for 365 days. Run `npm --prefix backend run seed:plans` to update plan rows without reseeding poses. Checkout adds 5% tax by default; configure `PAYMENT_TAX_PERCENT` in `backend/.env` to change it. Set `CHAPA_SECRET_KEY` to enable Chapa checkout. The backend verifies the returned transaction reference, amount, and currency before activating a subscription. Never expose or commit the Chapa secret key.
+
+Recommendation usage is limited over a rolling 24-hour window: Free allows 3 requests, and Pro allows 500. The API enforces the active plan's quota and the app offers an upgrade link when the Free allowance is used.
+
 ## Database
 
 The active provider is PostgreSQL through Supabase. Set `DATABASE_URL` in `backend/.env` to the Supabase database connection string.

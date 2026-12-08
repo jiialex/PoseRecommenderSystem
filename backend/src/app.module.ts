@@ -6,9 +6,18 @@ import { PlansController } from './plans/plans.controller';
 import { PosesController } from './poses/poses.controller';
 import { PrismaModule } from './prisma/prisma.module';
 import { RecommendationsController } from './recommendations/recommendations.controller';
+import { AppController } from './app.controller';
+import { PaymentsController } from './payments/payments.controller';
 
 @Module({
   imports: [ConfigModule.forRoot({ isGlobal: true }), PrismaModule, AuthModule],
-  controllers: [PosesController, RecommendationsController, FavoritesController, PlansController],
+  controllers: [
+    AppController,
+    PosesController,
+    RecommendationsController,
+    FavoritesController,
+    PlansController,
+    PaymentsController,
+  ],
 })
 export class AppModule {}
