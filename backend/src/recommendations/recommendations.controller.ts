@@ -66,11 +66,26 @@ export class RecommendationsController {
       return { recommendation, planCode: plan.code, planName: plan.name, limit, used: used + 1 };
     });
 
-    try {
-      const poses = await this.db.pose.findMany({ where: { isPublished: true } });
-      const deterministicItems = recommendPoses(poses, preferences);
-      const aiOrder = await rankExactOccasionPoses(deterministicItems, preferences);
-      let items = deterministicItems;
+    const poses = await this.db.pose.findMany({ where: { isPublished: true } });
+    const deterministicItems = recommendPoses(poses, preferences);
+    const aiCandidates = deterministicItems.map((pose) => ({
+      id: pose.id,
+      name: typeof pose.name === 'string' ? pose.name : '',
+      description: typeof pose.description === 'string' ? pose.description : '',
+      bodyPositioning: typeof pose.bodyPositioning === 'string' ? pose.bodyPositioning : '',
+      handPlacement: typeof pose.handPlacement === 'string' ? pose.handPlacement : '',
+      facialExpression: typeof pose.facialExpression === 'string' ? pose.facialExpression : '',
+      cameraAngle: typeof pose.cameraAngle === 'string' ? pose.cameraAngle : '',
+      tips: typeof pose.tips === 'string' ? pose.tips : '',
+      difficulty: typeof pose.difficulty === 'string' ? pose.difficulty : '',
+      occasions: pose.occasions,
+      outfitTypes: pose.outfitTypes,
+      locations: pose.locations,
+      moods: pose.moods,
+      styles: pose.styles,
+    }));
+    const aiOrder = await rankExactOccasionPoses(aiCandidates, preferences);
+    let items = deterministicItems;
 
     if (aiOrder?.length) {
       const aiMap = new Map(aiOrder.map((entry) => [entry.id, entry]));
@@ -84,10 +99,9 @@ export class RecommendationsController {
       items = [...reordered, ...remaining];
     }
 
-    const saved = await this.db.recommendation.create({
+    const saved = await this.db.recommendation.update({
+      where: { id: reservation.recommendation.id },
       data: {
-        userId: req.user.sub,
-        preferences: JSON.stringify(preferences),
         items: {
           create: items.map((pose, index) => ({
             poseId: pose.id,

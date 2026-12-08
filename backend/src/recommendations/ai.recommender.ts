@@ -20,62 +20,25 @@ export type AiRecommendationOrder = {
   reason: string;
 };
 
-export async function rankExactOccasionPoses(
-  candidates: AiRecommendationCandidate[],
-  preferences: Record<string, unknown>,
-): Promise<AiRecommendationOrder[] | null> {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) return null;
+export type RecommendedPose =
+  | { source: 'library'; id: string; reason: string }
+  | { source: 'generated'; pose: GeneratedPose; reason: string };
 
-  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
+export type GeneratedPose = {
+  id: string;
+  name: string;
+  description: string;
+  bodyPositioning: string;
+  handPlacement: string;
+  facialExpression: string;
+  cameraAngle: string;
+  tips: string;
+  difficulty: string;
+  outfitNotes: string;
+};
 
-  try {
-    const response = await fetch(
-      `${API_BASE}/${encodeURIComponent(model)}:generateContent`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey, // header instead of ?key= so it never lands in logs
-        },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature,
-            topP: 0.8,
-            maxOutputTokens,
-            responseMimeType: 'application/json',
-            responseSchema: schema,
-          },
-        }),
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      },
-    );
-
-    if (!response.ok) {
-      console.error(`[ai-recommendations] Gemini responded with status ${response.status}`);
-      return null;
-    }
-
-    const data = await response.json();
-    const parts = data?.candidates?.[0]?.content?.parts;
-    if (!Array.isArray(parts)) return null;
-
-    const text = parts
-      .map((part: { text?: unknown }) => (typeof part?.text === 'string' ? part.text : ''))
-      .join('')
-      .trim();
-    if (!text) return null;
-
-    return JSON.parse(stripCodeFence(text));
-  } catch (error) {
-    console.error(
-      '[ai-recommendations] Gemini request failed:',
-      error instanceof Error ? error.message : error,
-    );
-    return null;
-  }
-}
+const DEFAULT_REASON = 'A strong match for your preferences.';
+const DIFFICULTIES = ['easy', 'medium', 'hard'] as const;
 
 // ---------------------------------------------------------------------------
 // 1. Rank existing poses (outfit-aware)
@@ -292,4 +255,64 @@ export async function recommendPoses(
   }
 
   return results;
+}
+
+function truncate(description: string, maxLength: number): string {
+  const limit = Number.isFinite(maxLength) ? Math.max(0, Math.floor(maxLength)) : 0;
+  if (limit === 0) return '';
+  if (description.length <= limit) return description;
+  if (limit === 1) return '…';
+
+  return `${description.slice(0, limit - 1).trimEnd()}…`;
+}
+async function requestGeminiJson(arg0: {
+  prompt: string;
+  temperature: number;
+  maxOutputTokens: number;
+  schema: {
+    type: string;
+    items: {
+      type: string;
+      properties: Record<string, { type: string; enum?: string[] }>;
+      required: string[];
+    };
+  };
+}): Promise<unknown> {
+  const apiKey = process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY;
+  if (!apiKey) return null;
+
+  try {
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: arg0.prompt }] }],
+          generationConfig: {
+            temperature: arg0.temperature,
+            maxOutputTokens: arg0.maxOutputTokens,
+            responseMimeType: 'application/json',
+            responseSchema: arg0.schema,
+          },
+        }),
+        signal: AbortSignal.timeout(30_000),
+      },
+    );
+    if (!response.ok) return null;
+
+    const payload = await response.json();
+    const text = payload?.candidates?.[0]?.content?.parts
+      ?.map((part: { text?: unknown }) => part.text)
+      .find((part: unknown) => typeof part === 'string');
+    if (typeof text !== 'string') return null;
+
+    try {
+      return JSON.parse(text);
+    } catch {
+      return null;
+    }
+  } catch {
+    return null;
+  }
 }
