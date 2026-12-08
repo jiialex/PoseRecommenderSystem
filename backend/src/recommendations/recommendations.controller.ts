@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { JwtGuard } from '../auth/jwt.guard';
 import { recommendPoses } from './recommendation.matcher';
 import { rankExactOccasionPoses } from './ai.recommender';
+import { searchUnsplashInspiration } from './unsplash.service';
 
 @Controller('api/v1/recommendations')
 export class RecommendationsController {
@@ -30,6 +31,14 @@ export class RecommendationsController {
       items = [...reordered, ...remaining];
     }
 
+    const inspiration = await searchUnsplashInspiration(preferences, items.length);
+    const recommendedItems = items.map((pose, index) => {
+      const photo = inspiration[index];
+      return photo
+        ? { ...pose, imageUrl: photo.imageUrl, photoCredit: photo.photoCredit }
+        : pose;
+    });
+
     const saved = await this.db.recommendation.create({
       data: {
         userId: req.user.sub,
@@ -45,6 +54,6 @@ export class RecommendationsController {
       },
     });
 
-    return { id: saved.id, source: aiOrder?.length ? 'AI' : 'Matched', items };
+    return { id: saved.id, source: aiOrder?.length ? 'AI' : 'Matched', items: recommendedItems };
   }
 }

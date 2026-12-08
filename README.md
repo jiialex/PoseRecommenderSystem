@@ -40,3 +40,14 @@ Copy `.env.example` to `.env.local` and `backend/.env.example` to `backend/.env`
 The active provider is PostgreSQL through Supabase. Set `DATABASE_URL` in `backend/.env` to the Supabase database connection string.
 
 JSON-like pose attributes are stored as strings. There is no Prisma migrations folder yet; schema updates use `npx prisma db push` from `backend`.
+
+## Production deployment
+
+- Import this repository into Vercel with the project root set to the repository root.
+- Create the API as a Render web service using the included `render.yaml` Blueprint.
+- Set Render's `DATABASE_URL` to the Supabase project's PostgreSQL session-pooler connection string, `JWT_SECRET` to a long random value, and `FRONTEND_URL` to the Vercel production URL.
+- Set Vercel's server-only `API_BASE_URL` to the Render API URL. Browser requests use the same-origin Next.js proxy, so do not set a `NEXT_PUBLIC_API_URL`.
+- `GEMINI_API_KEY` and `UNSPLASH_ACCESS_KEY` are optional; pose recommendations continue using the local library if either AI provider is unavailable.
+- After the first API deployment, run `npm run seed` once from `backend` with the production `DATABASE_URL` to populate poses and plans.
+
+Do not commit either production connection strings or API secrets.

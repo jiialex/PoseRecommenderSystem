@@ -16,6 +16,11 @@ type PoseRecommendation = {
   difficulty: string;
   reason: string;
   styles?: string;
+  photoCredit?: {
+    name: string;
+    profileUrl: string;
+    photoUrl: string;
+  };
 };
 
 type SavedRecommendation = {
@@ -41,6 +46,12 @@ function PosePhoto({ pose, people }: { pose: PoseRecommendation; people: number 
         <span>{people} {people === 1 ? "person" : "people"}</span>
         <span>{pose.difficulty.toLowerCase()} pose</span>
       </div>
+      {pose.photoCredit && (
+        <div className="pose-card__credit">
+          Photo by <a href={pose.photoCredit.profileUrl} target="_blank" rel="noreferrer">{pose.photoCredit.name}</a>
+          {" "}on <a href={pose.photoCredit.photoUrl} target="_blank" rel="noreferrer">Unsplash</a>
+        </div>
+      )}
     </div>
   );
 }
