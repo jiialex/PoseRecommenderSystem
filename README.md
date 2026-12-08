@@ -45,6 +45,7 @@ JSON-like pose attributes are stored as strings. There is no Prisma migrations f
 
 - Import this repository into Vercel with the project root set to the repository root.
 - Create the API as a Render web service using the included `render.yaml` Blueprint.
+- The Blueprint runs `npx prisma db push` during the build because Render's free tier doesn't support `preDeployCommand`.
 - Set Render's `DATABASE_URL` to the Supabase project's PostgreSQL session-pooler connection string, `JWT_SECRET` to a long random value, and `FRONTEND_URL` to the Vercel production URL.
 - Set Vercel's server-only `API_BASE_URL` to the Render API URL. Browser requests use the same-origin Next.js proxy, so do not set a `NEXT_PUBLIC_API_URL`.
 - `GEMINI_API_KEY` and `UNSPLASH_ACCESS_KEY` are optional; pose recommendations continue using the local library if either AI provider is unavailable.
