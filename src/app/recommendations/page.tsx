@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 type PoseRecommendation = {
+  name: string;
   imageUrl: string;
   description: string;
   bodyPositioning: string;
@@ -38,23 +39,13 @@ function isPixabayUrl(value: string) {
 }
 
 function PosePhoto({ pose }: { pose: PoseRecommendation }) {
-  const [failed, setFailed] = useState(
-    !isPixabayUrl(pose.imageUrl) || !isPixabayUrl(pose.photoUrl),
-  );
+  const [failed, setFailed] = useState(!isPixabayUrl(pose.imageUrl));
   if (failed) return null;
 
   return (
     <div className="pose-card__visual">
-      {failed ? (
-        <div className="pose-card__missing" role="img" aria-label={`Photo unavailable for ${pose.name}`}>
-          <strong>Pose guide</strong>
-          <span>{pose.name}</span>
-        </div>
-      ) : (
-        <img src={pose.imageUrl} alt={`Pose example: ${pose.name}`} loading="lazy" onError={() => setFailed(true)} />
-      )}
+      <img src={pose.imageUrl} alt={`Pose example: ${pose.name}`} loading="lazy" onError={() => setFailed(true)} />
       <div className="pose-card__meta">
-        <span>{people} {people === 1 ? "person" : "people"}</span>
         <span>{pose.difficulty.toLowerCase()} pose</span>
       </div>
     </div>
@@ -74,7 +65,7 @@ export default function RecommendationsPage() {
   }, []);
 
   const pixabayItems = saved?.items.filter(
-    (pose) => isPixabayUrl(pose.imageUrl) && isPixabayUrl(pose.photoUrl),
+    (pose) => isPixabayUrl(pose.imageUrl),
   ) ?? [];
 
   return (
