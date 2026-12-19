@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 
 const API = process.env.API_BASE_URL || "http://localhost:4000";
 
-async function proxy(req: NextRequest, context: { params: { path: string[] } }) {
-  const target = `${API}/api/v1/${context.params.path.join("/")}${req.nextUrl.search}`;
+async function proxy(req: NextRequest, context: { params: Promise<{ path: string[] }> }) {
+  const { path } = await context.params;
+  const target = `${API}/api/v1/${path.join("/")}${req.nextUrl.search}`;
   const headers = new Headers();
   const authorization = req.headers.get("authorization");
   const contentType = req.headers.get("content-type");
