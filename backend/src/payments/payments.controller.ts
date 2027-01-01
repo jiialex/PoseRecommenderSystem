@@ -13,6 +13,7 @@ import {
   Body,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtGuard } from '../auth/jwt.guard';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -28,6 +29,8 @@ type ChapaResponse = {
 };
 
 @UseGuards(JwtGuard)
+@ApiBearerAuth('JWT-auth')
+@ApiTags('Payments')
 @Controller('api/v1/payments')
 export class PaymentsController {
   constructor(

@@ -1,9 +1,11 @@
 import { Controller, Get, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ApiTags } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
 
 const AVAILABLE_PLAN_CODES = ['FREE', 'PRO', 'PRO_YEARLY'];
 
+@ApiTags('Plans')
 @Controller('api/v1/plans')
 export class PlansController {
   constructor(

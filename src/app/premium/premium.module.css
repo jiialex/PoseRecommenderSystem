@@ -289,3 +289,29 @@
     margin: 26px auto;
   }
 }
+
+@media (max-width: 1024px) {
+  .plansGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .planCard {
+    padding: 24px;
+  }
+}
+
+@media (max-width: 720px) {
+  .content {
+    padding: 30px 5% 56px;
+  }
+
+  .plansGrid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .planCard {
+    padding: 22px;
+  }
+}

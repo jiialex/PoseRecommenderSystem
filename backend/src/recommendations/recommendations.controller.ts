@@ -8,16 +8,24 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtGuard } from '../auth/jwt.guard';
 import { recommendPoses } from './recommendation.matcher';
-import { rankExactOccasionPoses } from './ai.recommender';
+import {
+  generatePosesForOutfit,
+  rankExactOccasionPoses,
+} from './ai.recommender';
+import { searchPixabayInspiration } from './pixabay.service';
+import { searchUnsplashInspiration } from './unsplash.service';
 
+@ApiTags('Recommendations')
 @Controller('api/v1/recommendations')
 export class RecommendationsController {
   constructor(private db: PrismaService) {}
 
   @UseGuards(JwtGuard)
+  @ApiBearerAuth('JWT-auth')
   @Post()
   async create(@Req() req: any, @Body() preferences: any) {
     const userId = req.user.sub;
@@ -99,6 +107,38 @@ export class RecommendationsController {
       items = [...reordered, ...remaining];
     }
 
+    const generatedPoses = await generatePosesForOutfit(preferences, {
+      count: 1,
+      avoidNames: items.map((pose) => pose.name),
+    });
+    const poseCandidates = [
+      ...items,
+      ...(generatedPoses ?? []).map((pose) => ({
+        ...pose,
+        score: 0,
+        reason: pose.outfitNotes,
+      })),
+    ];
+    const imageSearchPoses = poseCandidates.map((pose) => ({
+      name: pose.name,
+      description: pose.description,
+      bodyPositioning: pose.bodyPositioning,
+      handPlacement: pose.handPlacement,
+    }));
+    const pixabayImages = await searchPixabayInspiration(imageSearchPoses, preferences);
+    const unsplashImages = pixabayImages.length < poseCandidates.length
+      ? await searchUnsplashInspiration(
+        preferences,
+        Math.min(30, poseCandidates.length - pixabayImages.length),
+        imageSearchPoses,
+      )
+      : [];
+    const inspirationImages = [...pixabayImages, ...unsplashImages];
+    const images = poseCandidates.slice(0, inspirationImages.length).map((pose, index) => ({
+      ...pose,
+      ...inspirationImages[index],
+    }));
+
     const saved = await this.db.recommendation.update({
       where: { id: reservation.recommendation.id },
       data: {
@@ -113,6 +153,18 @@ export class RecommendationsController {
       },
     });
 
-    return { id: saved.id, source: aiOrder?.length ? 'AI' : 'Matched', items };
+    return {
+      id: saved.id,
+      source: aiOrder?.length ? 'AI' : 'Matched',
+      items,
+      images,
+      usage: {
+        planCode: reservation.planCode,
+        planName: reservation.planName,
+        used: reservation.used,
+        limit: reservation.limit,
+        remaining: Math.max(0, reservation.limit - reservation.used),
+      },
+    };
   }
 }

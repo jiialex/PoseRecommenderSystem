@@ -15,6 +15,12 @@ type PoseRecommendation = {
   difficulty: string;
   reason: string;
   styles?: string;
+  photoUrl?: string;
+  photoCredit?: {
+    name: string;
+    profileUrl: string;
+    photoUrl: string;
+  };
 };
 
 type SavedRecommendation = {
@@ -28,27 +34,44 @@ type SavedRecommendation = {
   };
 };
 
-function isPixabayUrl(value: string) {
+function isSupportedImageUrl(value: string) {
   try {
     const url = new URL(value);
     return url.protocol === "https:"
-      && (url.hostname === "pixabay.com" || url.hostname.endsWith(".pixabay.com"));
+      && (
+        url.hostname === "pixabay.com"
+        || url.hostname.endsWith(".pixabay.com")
+        || url.hostname === "images.unsplash.com"
+      );
   } catch {
     return false;
   }
 }
 
 function PosePhoto({ pose }: { pose: PoseRecommendation }) {
-  const [failed, setFailed] = useState(!isPixabayUrl(pose.imageUrl));
+  const [failed, setFailed] = useState(!isSupportedImageUrl(pose.imageUrl));
   if (failed) return null;
 
   return (
-    <div className="pose-card__visual">
-      <img src={pose.imageUrl} alt={`Pose example: ${pose.name}`} loading="lazy" onError={() => setFailed(true)} />
-      <div className="pose-card__meta">
-        <span>{pose.difficulty.toLowerCase()} pose</span>
+    <>
+      <div className="pose-card__visual">
+        <img src={pose.imageUrl} alt={`Pose example: ${pose.name}`} loading="lazy" onError={() => setFailed(true)} />
+        <div className="pose-card__meta">
+          <span>{pose.difficulty.toLowerCase()} pose</span>
+        </div>
       </div>
-    </div>
+      {pose.photoCredit && (
+        <p className="pose-photo-credit">
+          Photo by <a href={pose.photoCredit.profileUrl} target="_blank" rel="noreferrer">{pose.photoCredit.name}</a>
+          {' '}on <a href={pose.photoCredit.photoUrl} target="_blank" rel="noreferrer">Unsplash</a>
+        </p>
+      )}
+      {!pose.photoCredit && pose.photoUrl && (
+        <p className="pose-photo-credit">
+          <a href={pose.photoUrl} target="_blank" rel="noreferrer">View image on Pixabay</a>
+        </p>
+      )}
+    </>
   );
 }
 
@@ -64,8 +87,8 @@ export default function RecommendationsPage() {
     }
   }, []);
 
-  const pixabayItems = saved?.items.filter(
-    (pose) => isPixabayUrl(pose.imageUrl),
+  const inspirationItems = saved?.items.filter(
+    (pose) => isSupportedImageUrl(pose.imageUrl),
   ) ?? [];
 
   return (
@@ -85,20 +108,28 @@ export default function RecommendationsPage() {
             )}
           </p>
         )}
-        {pixabayItems.length ? (
+        {inspirationItems.length ? (
           <div
             className="recommendation-grid"
             style={{ gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}
           >
-            {pixabayItems.map((pose) => (
+            {inspirationItems.map((pose) => (
               <article className="recommendation-card" key={pose.imageUrl}>
                 <PosePhoto pose={pose} />
+                <div className="recommendation-card__body">
+                  <h2>{pose.name}</h2>
+                  <p>{pose.description}</p>
+                  <p><strong>How to pose:</strong> {pose.bodyPositioning}</p>
+                  {pose.handPlacement && <p><strong>Hands:</strong> {pose.handPlacement}</p>}
+                  {pose.reason && <p>{pose.reason}</p>}
+                </div>
               </article>
             ))}
           </div>
         ) : (
           <div className="results-empty">
-            <h2>No Pixabay images found</h2>
+            <h2>No inspiration images found</h2>
+            <p>Set PIXABAY_API_KEY or UNSPLASH_ACCESS_KEY in backend/.env to search for relevant photos.</p>
             <Link className="btn btn-dark" href="/recommend">Find my poses ↗</Link>
           </div>
         )}

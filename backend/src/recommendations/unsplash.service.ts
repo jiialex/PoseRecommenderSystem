@@ -16,6 +16,13 @@ type UnsplashPhotoResponse = {
   };
 };
 
+type PoseImageCandidate = {
+  name: string;
+  description: string;
+  bodyPositioning: string;
+  handPlacement: string;
+};
+
 const UNSPLASH_API = 'https://api.unsplash.com/search/photos';
 const REQUEST_TIMEOUT_MS = 10_000;
 let warnedMissingApiKey = false;
@@ -55,26 +62,32 @@ function imageUrl(value: unknown): string {
 export async function searchUnsplashInspiration(
   preferences: Record<string, unknown>,
   count: number,
+  poses: PoseImageCandidate[] = [],
 ): Promise<UnsplashInspiration[]> {
-  const occasion =
-    typeof preferences.occasion === 'string' ? preferences.occasion.trim() : '';
   const accessKey = process.env.UNSPLASH_ACCESS_KEY?.trim();
-  if (!occasion || !accessKey) {
-    if (occasion && !accessKey && !warnedMissingApiKey) {
+  if (!accessKey) {
+    if (!warnedMissingApiKey) {
       console.warn(
-        '[unsplash] UNSPLASH_ACCESS_KEY is not configured; using existing pose images.',
+        '[unsplash] UNSPLASH_ACCESS_KEY is not configured; no Unsplash images will be returned.',
       );
       warnedMissingApiKey = true;
     }
     return [];
   }
 
+  const subject =
+    typeof preferences.subject === 'string' ? preferences.subject.trim() : '';
+  const gender =
+    typeof preferences.gender === 'string' ? preferences.gender.trim() : '';
   const query = [
-    occasion,
+    preferences.interest,
+    preferences.occasion,
+    subject === 'individual' ? gender : subject,
     preferences.outfit,
     preferences.location,
     preferences.mood,
     preferences.style,
+    poses.slice(0, 3).map((pose) => `${pose.name} ${pose.bodyPositioning}`).join(' '),
     'portrait pose photography',
   ]
     .filter((value): value is string => typeof value === 'string' && Boolean(value.trim()))
