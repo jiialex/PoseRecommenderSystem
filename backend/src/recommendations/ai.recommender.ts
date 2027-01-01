@@ -147,6 +147,7 @@ export async function generatePosesForOutfit(
     `Create exactly ${count} NEW, distinct photo poses for the occasion and outfit in the preferences.`,
     'Each pose must be a real, physically achievable pose or candid moment that a non-model can copy.',
     'Tailor every pose to the outfit: show off its cut, length, fabric and key details, and avoid movements the outfit would restrict.',
+    'Use the person’s stated interests to personalize the pose with a fitting activity, prop, or setting when appropriate.',
     'Vary the poses (standing, seated, walking/candid, close-up) and the camera angles.',
     'Be concrete: say where the weight is, what each hand does, where the eyes look.',
     avoidNames.length > 0
